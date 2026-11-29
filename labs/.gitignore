@@ -4,3 +4,5 @@ aks/terraform/.terraform.lock.hcl
 aks/terraform/*.tfstate*
 aks/terraform/terraform.tfvars
 aks/terraform/tfplan
+tfstate/.env
+tfstate/backend.hcl
