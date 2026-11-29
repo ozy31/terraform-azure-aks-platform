@@ -12,6 +12,10 @@ The pod manifests were hardened afterwards (non-root, read-only root filesystem,
 capabilities, a writable `/tmp`) so they pass the repo's Trivy scan; that hardened form has
 not been re-run on a cluster yet.
 
+`tfstate/` was run against the lab subscription. `node-pool/` is validated with
+`terraform validate` but not applied, and `network-policy/` is written and checked with
+kubeconform and Trivy but not yet run on a cluster.
+
 | Lab | What it shows |
 |---|---|
 | `00-budget.sh` | a budget alert before anything else is created |
@@ -21,6 +25,9 @@ not been re-run on a cluster yet.
 | `aks/connect.sh` | `kubectl` through kubelogin when local accounts are disabled |
 | `workload-identity/` | a pod reads a blob through the private endpoint with no secret, and is refused when it tries to write |
 | `istio/` | sidecar injection by revision label, STRICT mTLS, a 90/10 canary with a header override, fault injection, an authorization policy |
+| `tfstate/` | Terraform state moved into an Entra-only storage account; the blob lease as the lock, and how to read and clear it |
+| `node-pool/` | a reusable user node pool module (autoscaling, zones, optional Spot, labels and taints) and one pool per team from `teams.yaml` |
+| `network-policy/` | default deny, the DNS exception everyone forgets, and one allowed path, with a script that shows the effect of each step |
 | `notes/` | short write-ups of things worth explaining in an interview |
 
 ## Run order
@@ -37,7 +44,10 @@ cp storage/.env.example storage/.env   # pick a globally unique storage account 
 source storage/.env && az storage container create --account-name "$SA" -n docs --auth-mode login
 echo hello > /tmp/hello.txt && az storage blob upload --account-name "$SA" -c docs -n hello.txt -f /tmp/hello.txt --auth-mode login
 ./storage/05-disable-public-access.sh
-(cd aks/terraform && cp terraform.tfvars.example terraform.tfvars && terraform init && terraform apply)
+cp tfstate/.env.example tfstate/.env && ./tfstate/01-state-storage.sh && ./tfstate/02-data-role-and-container.sh
+cp tfstate/backend.hcl.example tfstate/backend.hcl   # same account name as tfstate/.env
+(cd aks/terraform && cp terraform.tfvars.example terraform.tfvars \
+  && terraform init -backend-config=../../tfstate/backend.hcl && terraform apply)
 ./aks/connect.sh
 ./workload-identity/run.sh
 kubectl --kubeconfig ~/.kube/azlab apply -f istio/00-namespaces.yaml
@@ -46,6 +56,10 @@ kubectl --kubeconfig ~/.kube/azlab -n legacy apply -f istio/curl.yaml
 ./istio/call.sh legacy 10            # works while mTLS is PERMISSIVE
 kubectl --kubeconfig ~/.kube/azlab apply -f istio/01-strict-mtls.yaml
 ./istio/call.sh legacy 10            # now refused
+kubectl --kubeconfig ~/.kube/azlab apply -f network-policy/00-apps.yaml && ./network-policy/test.sh
+kubectl --kubeconfig ~/.kube/azlab apply -f network-policy/01-default-deny.yaml && ./network-policy/test.sh
+kubectl --kubeconfig ~/.kube/azlab apply -f network-policy/02-allow-dns.yaml -f network-policy/03-allow-web-to-api.yaml
+./network-policy/test.sh             # web OK, other BLOCKED
 ```
 
 ## Clean up
