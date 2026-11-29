@@ -6,3 +6,7 @@ aks/terraform/terraform.tfvars
 aks/terraform/tfplan
 tfstate/.env
 tfstate/backend.hcl
+node-pool/.terraform/
+node-pool/.terraform.lock.hcl
+node-pool/*.tfstate*
+node-pool/terraform.tfvars

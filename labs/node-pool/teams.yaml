@@ -1,0 +1,11 @@
+# One entry per team. Adding a team is one PR to this file.
+payments:
+  min: 2
+  max: 6
+  vm_size: Standard_D4s_v5
+  spot: false   # critical path, keep it on regular VMs
+reports:
+  min: 0
+  max: 4
+  vm_size: Standard_D4s_v5
+  spot: true    # batch work, fine to be evicted
