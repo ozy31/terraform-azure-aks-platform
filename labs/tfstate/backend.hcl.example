@@ -1,0 +1,7 @@
+# Partial backend config, passed at init time so the same code works per environment:
+#   terraform init -backend-config=../../tfstate/backend.hcl
+resource_group_name  = "rg-lab-core"
+storage_account_name = "sttf<yourname><digits>"
+container_name       = "tfstate"
+key                  = "rg-lab-aks/aks.tfstate" # one key per environment and stack
+use_azuread_auth     = true                     # Entra ID, no account key
