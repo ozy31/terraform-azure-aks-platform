@@ -165,12 +165,21 @@ resource "azuread_application_federated_identity_credential" "github" {
   audiences      = ["api://AzureADTokenExchange"]
 }
 
-# Both identities read and lock state.
+# State access follows the same split as the subscription roles. Plan runs
+# with -lock=false, so it only needs to read the state; apply takes the blob
+# lease (the lock) and writes, so it needs Contributor on the container only.
+locals {
+  state_roles = {
+    plan  = "Storage Blob Data Reader"
+    apply = "Storage Blob Data Contributor"
+  }
+}
+
 resource "azurerm_role_assignment" "state" {
   for_each = local.identities
 
   scope                = azurerm_storage_container.state.id
-  role_definition_name = "Storage Blob Data Contributor"
+  role_definition_name = local.state_roles[each.key]
   principal_id         = azuread_service_principal.github[each.key].object_id
   principal_type       = "ServicePrincipal"
 }
