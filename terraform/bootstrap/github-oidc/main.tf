@@ -32,7 +32,10 @@ resource "azurerm_storage_account" "state" {
   allow_nested_items_to_be_public = false
 
   blob_properties {
-    versioning_enabled = true
+    # Versioning is the recovery path for a corrupted state file
+    # (docs/runbooks/terraform-state.md); the change feed records every write.
+    versioning_enabled  = true
+    change_feed_enabled = true
 
     delete_retention_policy {
       days = 30
@@ -46,6 +49,15 @@ resource "azurerm_storage_account" "state" {
   lifecycle {
     prevent_destroy = true
   }
+}
+
+# prevent_destroy only protects against this configuration. The lock also
+# stops a portal click or another pipeline from deleting the account.
+resource "azurerm_management_lock" "state" {
+  name       = "state-cannot-delete"
+  scope      = azurerm_storage_account.state.id
+  lock_level = "CanNotDelete"
+  notes      = "Terraform state for the platform. Remove the lock only to retire the platform."
 }
 
 resource "azurerm_storage_container" "state" {
