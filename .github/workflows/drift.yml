@@ -1,0 +1,81 @@
+name: drift
+
+# Every weekday morning, plan prod with the read-only identity. Exit code 2
+# means Azure no longer matches main: open (or update) one issue with the
+# summary, so drift is handled like any other ticket.
+# Response: docs/runbooks/terraform-state.md#the-drift-workflow-opened-an-issue
+# Skipped until the repository variables are configured.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  issues: write
+
+concurrency:
+  group: terraform-prod
+  cancel-in-progress: false
+
+env:
+  TERRAFORM_VERSION: "1.15.5"
+  ARM_USE_OIDC: "true"
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID_PLAN }}
+  TF_IN_AUTOMATION: "true"
+  WORKDIR: terraform/envs/prod
+
+jobs:
+  drift:
+    if: vars.AZURE_CLIENT_ID_PLAN != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - name: init
+        run: terraform -chdir="$WORKDIR" init -input=false -backend-config=backend.hcl
+
+      - name: plan -detailed-exitcode
+        id: plan
+        run: |
+          set +e
+          terraform -chdir="$WORKDIR" plan -input=false -lock=false -no-color -detailed-exitcode > plan.txt 2>&1
+          code=$?
+          set -e
+          echo "exitcode=$code" >> "$GITHUB_OUTPUT"
+          grep -E '^(Plan:|No changes)|# .* (will|must) be' plan.txt >> "$GITHUB_STEP_SUMMARY" || true
+          # 0 = no changes, 2 = drift, 1 = the plan itself failed.
+          if [ "$code" -eq 1 ]; then cat plan.txt; exit 1; fi
+
+      - name: open or update the drift issue
+        if: steps.plan.outputs.exitcode == '2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          {
+            echo "Drift in prod. Run: $RUN_URL"
+            echo
+            echo '```'
+            grep -E '^(Plan:)|# .* (will|must) be' plan.txt | head -50
+            echo '```'
+            echo
+            echo 'Runbook: docs/runbooks/terraform-state.md (the drift workflow opened an issue)'
+          } > body.md
+          gh label create drift --color B60205 --description "Azure differs from main" 2>/dev/null || true
+          issue=$(gh issue list --label drift --state open --json number --jq '.[0].number')
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body-file body.md
+          else
+            gh issue create --title "Drift detected in prod" --label drift --body-file body.md
+          fi
