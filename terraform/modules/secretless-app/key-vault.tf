@@ -20,6 +20,10 @@ resource "azurerm_key_vault" "this" {
     default_action = "Deny"
     bypass         = "AzureServices"
   }
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # Read secrets, nothing else. Writing them is a separate, human or pipeline role.

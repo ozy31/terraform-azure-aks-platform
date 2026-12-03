@@ -84,7 +84,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "this" {
 }
 
 module "orders" {
-  source = "../../terraform/modules/secretless-app"
+  source = "../../modules/secretless-app"
 
   name                = "orders"
   environment         = "prod"

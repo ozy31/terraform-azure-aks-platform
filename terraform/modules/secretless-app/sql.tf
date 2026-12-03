@@ -16,6 +16,10 @@ resource "azurerm_mssql_server" "this" {
     tenant_id                   = var.tenant_id
     azuread_authentication_only = true
   }
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "azurerm_mssql_database" "this" {

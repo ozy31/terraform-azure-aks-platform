@@ -65,6 +65,12 @@ variable "service_plan_sku" {
   default     = "P1v3"
 }
 
+variable "health_check_path" {
+  description = "Path App Service probes; unhealthy instances are taken out of rotation."
+  type        = string
+  default     = "/healthz"
+}
+
 variable "database_sku" {
   description = "Azure SQL Database SKU."
   type        = string

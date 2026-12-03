@@ -131,6 +131,7 @@ terraform/
     secretless-app/       App Service to Key Vault and Entra-only Azure SQL without secrets (+ terraform tests)
     defender/             Defender for Cloud plans and security contact (+ terraform tests)
   envs/prod/              composition, Flux extension and configuration (+ terraform tests)
+  examples/secretless-app/ the secretless-app module with its own VNet and private DNS
   bootstrap/github-oidc/  state storage (keyless, versioned, delete lock) and two federated GitHub identities
                           (plan reads state, apply writes it) (+ terraform tests)
 gitops/
@@ -148,7 +149,6 @@ gitops/
   tenants/<team>/         tenant.yaml + HelmRelease of charts/tenant
 charts/tenant/            namespace guardrails, with a JSON schema for its values
 examples/checkout-api/    what a team deploys: Deployment, HTTPRoute, ExternalSecret, PDB
-examples/secretless-app/  the secretless-app module with its own VNet and private DNS
 .azure-pipelines/         the same plan / apply pipeline for Azure DevOps
 hack/                     validation scripts used by make and CI
 docs/adr/                 architecture decision records

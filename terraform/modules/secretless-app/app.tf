@@ -70,11 +70,29 @@ resource "azurerm_linux_web_app" "this" {
   virtual_network_subnet_id = var.integration_subnet_id
 
   site_config {
-    always_on              = true
-    ftps_state             = "Disabled"
-    http2_enabled          = true
-    minimum_tls_version    = "1.2"
-    vnet_route_all_enabled = true
+    always_on                         = true
+    ftps_state                        = "Disabled"
+    http2_enabled                     = true
+    minimum_tls_version               = "1.2"
+    vnet_route_all_enabled            = true
+    health_check_path                 = var.health_check_path
+    health_check_eviction_time_in_min = 5
+
+    # Recycle a worker that keeps returning 5xx instead of waiting for a page.
+    auto_heal_setting {
+      trigger {
+        status_code {
+          status_code_range = "500-599"
+          count             = 20
+          interval          = "00:01:00"
+        }
+      }
+
+      action {
+        action_type                    = "Recycle"
+        minimum_process_execution_time = "00:05:00"
+      }
+    }
 
     # Pull from ACR with the same identity: no registry password.
     container_registry_use_managed_identity       = true
