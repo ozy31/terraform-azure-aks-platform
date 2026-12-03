@@ -127,9 +127,12 @@ terraform/
     aks/                  AKS cluster, control-plane and kubelet identities, role assignments
     platform-identities/  workload identities for cert-manager, external-dns, external-secrets
     tenant/               per-team RBAC, workload identity, Key Vault (+ terraform tests)
-    policy/               Azure Policy guardrails: UK regions only, cost-center tag (+ terraform tests)
+    policy/               Azure Policy guardrails: UK regions only, cost-center tag, no public Key Vault or SQL (+ terraform tests)
+    secretless-app/       App Service to Key Vault and Entra-only Azure SQL without secrets (+ terraform tests)
+    defender/             Defender for Cloud plans and security contact (+ terraform tests)
   envs/prod/              composition, Flux extension and configuration (+ terraform tests)
-  bootstrap/github-oidc/  state storage and two federated GitHub identities (plan / apply)
+  bootstrap/github-oidc/  state storage (keyless, versioned, delete lock) and two federated GitHub identities
+                          (plan reads state, apply writes it) (+ terraform tests)
 gitops/
   infrastructure/
     controllers/          HelmReleases: Istio (base, CNI, istiod), cert-manager, external-dns,
@@ -145,10 +148,11 @@ gitops/
   tenants/<team>/         tenant.yaml + HelmRelease of charts/tenant
 charts/tenant/            namespace guardrails, with a JSON schema for its values
 examples/checkout-api/    what a team deploys: Deployment, HTTPRoute, ExternalSecret, PDB
+examples/secretless-app/  the secretless-app module with its own VNet and private DNS
 .azure-pipelines/         the same plan / apply pipeline for Azure DevOps
 hack/                     validation scripts used by make and CI
 docs/adr/                 architecture decision records
-docs/runbooks/            onboarding, upgrades
+docs/runbooks/            onboarding, upgrades, Terraform state recovery and drift
 labs/                     hands-on Azure CLI and Terraform labs behind the ideas above (not part of the deployment)
 ```
 
@@ -168,6 +172,8 @@ ordering: `infra-controllers` → `infra-configs` and `policy-templates` →
 | [0006](docs/adr/0006-gatekeeper-policies-tested-in-ci.md) | Gatekeeper policies as code, tested with gator in CI |
 | [0007](docs/adr/0007-azure-policy-for-the-subscription.md) | Azure Policy for Azure resources, Gatekeeper for Kubernetes objects |
 | [0008](docs/adr/0008-gpu-capacity-through-node-auto-provisioning.md) | GPU nodes from an empty, tainted NodePool; inference scaled by KEDA |
+| [0009](docs/adr/0009-user-assigned-identities.md) | User-assigned managed identities, one per app and environment |
+| [0010](docs/adr/0010-secretless-app-service.md) | App Service with Key Vault references and Entra-only Azure SQL: no secrets |
 
 A few smaller choices:
 
@@ -234,12 +240,15 @@ A few smaller choices:
 | `make manifests` | kubeconform in strict mode against the pinned CRDs (Flux, Istio, Gateway API, cert-manager, External Secrets, Gatekeeper, Karpenter), with Flux variables resolved; the tenant chart rendered per tenant; every platform HelmRelease rendered with its exact chart version and values |
 | `make policies` | `gator verify` with allow and deny cases for every policy; the example workload must pass the real constraints, and a non-compliant Deployment must be denied through the ExpansionTemplates |
 | `make alerts` | `promtool` lint and unit tests for the platform alerts (Flux drift, Gatekeeper errors, certificate expiry, gateway 5xx per tenant, quota) |
-| `make lint shell security` | yamllint, shellcheck, trivy |
+| `make lint shell security` | yamllint, shellcheck, trivy config scan and secret scan |
 
 ## Operations
 
 - [Onboarding a team](docs/runbooks/onboarding.md): one PR, what happens after merge, hand-over, offboarding
 - [Upgrades](docs/runbooks/upgrades.md): node images, Kubernetes patch and minor versions, platform charts, Istio canary by revision, policy roll-out
+- [Terraform state](docs/runbooks/terraform-state.md): restore a corrupted or deleted state from blob versions, stuck locks, a secret in state, handling a drift issue
+
+A scheduled workflow ([drift.yml](.github/workflows/drift.yml)) plans prod every weekday with the read-only identity and opens one `drift` issue when Azure no longer matches `main`.
 
 | Situation | First step |
 |---|---|
