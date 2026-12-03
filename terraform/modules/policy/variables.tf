@@ -30,3 +30,14 @@ variable "enforce" {
   type        = bool
   default     = true
 }
+
+variable "public_network_access_effect" {
+  description = "Effect for the no-public-access policies on Key Vault and SQL. Start with Audit, review the compliance report with the teams, then Deny."
+  type        = string
+  default     = "Deny"
+
+  validation {
+    condition     = contains(["Audit", "Deny"], var.public_network_access_effect)
+    error_message = "public_network_access_effect must be Audit or Deny."
+  }
+}

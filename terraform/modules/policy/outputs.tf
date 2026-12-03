@@ -7,5 +7,6 @@ output "assignment_ids" {
     },
     { for k, a in azurerm_subscription_policy_assignment.require_rg_tag : "require_rg_tag_${k}" => a.id },
     { for k, a in azurerm_subscription_policy_assignment.inherit_rg_tag : "inherit_rg_tag_${k}" => a.id },
+    { for k, a in azurerm_subscription_policy_assignment.no_public_access : "no_public_${k}" => a.id },
   )
 }

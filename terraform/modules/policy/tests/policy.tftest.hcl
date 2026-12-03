@@ -74,3 +74,30 @@ run "rejects_bare_subscription_guid" {
 
   expect_failures = [var.subscription_id]
 }
+
+run "data_services_are_private_only" {
+  command = apply
+
+  assert {
+    condition     = toset(keys(azurerm_subscription_policy_assignment.no_public_access)) == toset(["key-vault", "sql"])
+    error_message = "Key Vault and SQL both need a no-public-access assignment."
+  }
+
+  assert {
+    condition     = alltrue([for a in azurerm_subscription_policy_assignment.no_public_access : jsondecode(a.parameters).effect.value == "Deny"])
+    error_message = "Public network access must be denied by default."
+  }
+}
+
+run "no_public_access_can_start_in_audit" {
+  command = apply
+
+  variables {
+    public_network_access_effect = "Audit"
+  }
+
+  assert {
+    condition     = jsondecode(azurerm_subscription_policy_assignment.no_public_access["sql"].parameters).effect.value == "Audit"
+    error_message = "Rollout starts in Audit mode when asked."
+  }
+}

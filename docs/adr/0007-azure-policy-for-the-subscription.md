@@ -19,6 +19,7 @@ Assign built-in Azure Policy definitions at subscription scope from
 | Allowed locations / allowed locations for resource groups | Deny | Data stays in UK South and UK West |
 | Require `cost-center` on resource groups | Deny | Every resource group has an owner who pays for it |
 | Inherit `cost-center` from the resource group | Modify | Cost reports split by team without tagging every resource by hand |
+| Key Vault / Azure SQL: no public network access | Deny (Audit to roll out) | Data services are reached through private endpoints only, even when created outside this repository |
 
 - Built-ins are looked up by display name, so a plan shows what is assigned
   instead of a GUID.

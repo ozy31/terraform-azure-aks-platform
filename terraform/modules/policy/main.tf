@@ -10,6 +10,15 @@ locals {
     allowed_rg_locations = "Allowed locations for resource groups"
     require_rg_tag       = "Require a tag on resource groups"
     inherit_rg_tag       = "Inherit a tag from the resource group if missing"
+    kv_no_public         = "Azure Key Vault should disable public network access"
+    sql_no_public        = "Public network access on Azure SQL Database should be disabled"
+  }
+
+  # Data services are reached through private endpoints only, including ones
+  # created outside this repository (modules/secretless-app does this already).
+  no_public_access = {
+    key-vault = "kv_no_public"
+    sql       = "sql_no_public"
   }
 }
 
@@ -94,4 +103,22 @@ resource "azurerm_role_assignment" "inherit_rg_tag" {
   role_definition_name = "Tag Contributor"
   principal_id         = each.value.identity[0].principal_id
   principal_type       = "ServicePrincipal"
+}
+
+resource "azurerm_subscription_policy_assignment" "no_public_access" {
+  for_each = local.no_public_access
+
+  name                 = "no-public-${each.key}"
+  display_name         = "Platform: no public network access to ${each.key}"
+  subscription_id      = var.subscription_id
+  policy_definition_id = data.azurerm_policy_definition.builtin[each.value].id
+  enforce              = var.enforce
+
+  parameters = jsonencode({
+    effect = { value = var.public_network_access_effect }
+  })
+
+  non_compliance_message {
+    content = "Disable public network access and use a private endpoint (see modules/secretless-app)."
+  }
 }
