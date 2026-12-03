@@ -4,7 +4,7 @@ SHELL := /bin/bash
 TF      ?= terraform
 TF_DIRS := terraform/modules/network terraform/modules/aks terraform/modules/platform-identities \
            terraform/modules/tenant terraform/modules/policy terraform/envs/prod terraform/bootstrap/github-oidc \
-           terraform/modules/secretless-app
+           terraform/modules/secretless-app examples/secretless-app
 TF_TEST := terraform/modules/aks terraform/modules/tenant terraform/modules/policy terraform/envs/prod \
            terraform/bootstrap/github-oidc terraform/modules/secretless-app
 

@@ -1,0 +1,8 @@
+subscription_id = "00000000-0000-0000-0000-000000000000"
+tenant_id       = "00000000-0000-0000-0000-000000000000"
+container_image = "acrplatform.azurecr.io/orders:1.4.2"
+
+sql_admin_group = {
+  display_name = "sql-admins-orders-prod"
+  object_id    = "00000000-0000-0000-0000-000000000000"
+}
