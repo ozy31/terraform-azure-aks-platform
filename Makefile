@@ -70,7 +70,8 @@ clean: ## Remove generated files and Terraform caches
 	rm -rf .schemas .rendered
 	find terraform -type d -name .terraform -prune -exec rm -rf {} +
 
-security: ## trivy config scan (HIGH/CRITICAL)
+security: ## trivy config scan (HIGH/CRITICAL) + secret scan
 	trivy config --severity HIGH,CRITICAL --exit-code 1 \
 		--skip-dirs '**/.terraform' --skip-dirs .rendered --skip-dirs .schemas \
 		--skip-dirs gitops/policies/tests .
+	trivy fs --scanners secret --exit-code 1 --skip-dirs '**/.terraform' .

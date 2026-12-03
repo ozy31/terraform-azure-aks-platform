@@ -122,7 +122,7 @@ jobs:
         run: make shell
 
   security:
-    name: trivy config scan
+    name: trivy (config + secrets)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -137,3 +137,14 @@ jobs:
           exit-code: "1"
           # Policy test cases are deliberately non-compliant pods.
           skip-dirs: "**/.terraform,gitops/policies/tests"
+
+      - name: trivy secrets
+        # Same pinned action. Fails on any committed credential: keys,
+        # tokens, connection strings with passwords, private keys.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          exit-code: "1"
+          skip-dirs: "**/.terraform"
